@@ -4,6 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self' 'unsafe-inline';
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  font-src 'self' https://fonts.gstatic.com;
+  connect-src 'self' https://odekakenavi.github.io https://script.google.com https://script.googleusercontent.com;
+  img-src 'self' data:;
+  frame-src 'none';
+  object-src 'none';
+  base-uri 'self';
+  form-action 'self';
+  worker-src 'self';
+  manifest-src 'self';
+  upgrade-insecure-requests;
+">
+<style id="odk-antiframe">body{display:none!important}</style>
+<script>(function(){try{var ok=window.top===window.self;if(!ok){try{ok=window.top.location.origin===window.location.origin}catch(e){ok=false}}if(ok){var st=document.getElementById("odk-antiframe");if(st)st.parentNode.removeChild(st);return}try{window.top.location=window.self.location.href}catch(e){}}catch(e){}})();</script>
+<script id="odk-bot-guard">(function(){"use strict";var t0=Date.now(),ua="";try{ua=navigator.userAgent||""}catch(e){}
+var auto=false;try{auto=navigator.webdriver===true||(navigator.languages&&navigator.languages.length===0)||(window.outerWidth===0&&window.outerHeight===0&&window.innerWidth>0)||/HeadlessChrome|PhantomJS|Lighthouse|python-requests|curl\/|Go-http-client|node-fetch|axios|scrapy|bot\b|crawl|spider/i.test(ua)}catch(e){}
+var API={"script.google.com":1,"odekake-vote2.odekakenavi2026.workers.dev":1,"odekake-push.odekakenavi2026.workers.dev":1,"weather-proxy.odekakenavi2026.workers.dev":1},MINAGE=5000;
+var ever=false;function mark(e){if(e&&e.isTrusted)ever=true}
+["pointerdown","mousedown","touchstart","touchend","keydown","click"].forEach(function(t){try{addEventListener(t,mark,{capture:true,passive:true})}catch(e){}});
+var orig=window.fetch;if(typeof orig!=="function")return;
+function deny(){return Promise.reject(new TypeError("blocked"))}
+window.fetch=function(input,init){try{var raw=typeof input==="string"?input:(input&&input.url)||String(input);var u=new URL(raw,location.href),h=u.hostname,m=String((init&&init.method)||(input&&input.method)||"GET").toUpperCase();
+if(API[h]===1){if(auto)return deny();if(m==="POST"&&(!ever||Date.now()-t0<MINAGE))return deny()}}catch(e){}
+return orig.apply(this,arguments)};
+window.__odkAuto=auto})();</script>
 <title>みんなのおでかけ 投稿フォーム - おでかけナビ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
@@ -997,5 +1026,8 @@
   })();
 })();
 </script>
+
+<script>(function(){function ok(h){return /^https:\/\/(www\.)?instagram\.com\//i.test(String(h||""))}
+document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("#postUrl-locked-link");if(!a)return;if(!ok(a.getAttribute("href"))){e.preventDefault();e.stopPropagation();return}a.setAttribute("rel","noopener noreferrer")},true)})();</script>
 </body>
 </html>
