@@ -96,6 +96,20 @@ window.__odkAuto=auto})();</script>
   }
   .spot-more-hint{ font-size:12px; color:var(--ink-soft, #667); margin-top:2px; }
 
+
+  /* ---- 送信中の画面 ---- */
+  .odk-sending{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(20,30,45,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+  .odk-sending.show{display:flex}
+  .odk-sending-box{width:100%;max-width:340px;box-sizing:border-box;text-align:center;background:var(--card-bg,#fff);color:var(--ink,#25324a);border-radius:18px;padding:26px 20px 22px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .odk-sending-spin{width:44px;height:44px;margin:0 auto 14px;border-radius:50%;border:5px solid #dbe6f3;border-top-color:#2b6cb0;animation:odkSpin .9s linear infinite}
+  @keyframes odkSpin{to{transform:rotate(360deg)}}
+  .odk-sending-title{font-size:17px;font-weight:700;margin:0 0 8px}
+  .odk-sending-msg{font-size:13px;line-height:1.7;margin:0;color:var(--ink-soft,#556)}
+  .odk-sending-prog{font-size:13px;font-weight:700;color:#2b6cb0;margin:10px 0 0;min-height:1.2em}
+  .odk-sending-warn{font-size:12px;color:#8a5a00;background:#fff6e0;border-radius:10px;padding:8px 10px;margin:12px 0 0;display:none;line-height:1.6;text-align:left}
+  .odk-sending-warn.show{display:block}
+  @media (prefers-reduced-motion:reduce){.odk-sending-spin{animation-duration:2.4s}}
+
   .locked-value{
     display:flex; align-items:center; gap:10px; justify-content:space-between;
     background:#f4f7fb; border:1px solid #dbe6f3; border-radius:10px;
@@ -388,6 +402,15 @@ window.__odkAuto=auto})();</script>
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="odk-sending" id="odk-sending" role="alertdialog" aria-modal="true" aria-labelledby="odk-sending-title" aria-describedby="odk-sending-msg">
+  <div class="odk-sending-box">
+    <div class="odk-sending-spin" aria-hidden="true"></div>
+    <p class="odk-sending-title" id="odk-sending-title">送信しています…</p>
+    <p class="odk-sending-msg" id="odk-sending-msg" aria-live="polite">登録には数秒〜数十秒かかることがあります。<br>この画面を閉じたり、戻ったりせずにお待ちください。</p>
+    <p class="odk-sending-prog" id="odk-sending-prog" aria-live="polite"></p>
+    <p class="odk-sending-warn" id="odk-sending-warn">サーバーの起動に時間がかかっているようです。もう少しだけお待ちください（最大20秒ほどで結果をお知らせします）。</p>
+  </div>
+</div>
 
 <div class="fatal-error hidden" id="fatal-error" style="display:none; position:fixed; left:0; right:0; top:0; z-index:9999; background:#c0392b; color:#fff; padding:14px 16px; font-size:14px; line-height:1.6; text-align:left;">
   <strong>⚠️ アプリの読み込みでエラーが発生しました</strong>
@@ -806,8 +829,35 @@ window.__odkAuto=auto})();</script>
 
   /* ---------------- 送信（GAS → スプレッドシート） ---------------- */
 
-  function setSubmitting(isSubmitting) {
+  // 送信中の画面（全画面）。送信が終わる／失敗するまで、他の操作や二重送信をさせない
+  let sendingSlowTimer = null;
+  const warnLeave = (e) => { e.preventDefault(); e.returnValue = ''; };
+  function setSendingProgress(done, total) {
+    const el = $('#odk-sending-prog');
+    if (el) el.textContent = total > 1 ? `${done} / ${total} 件 完了` : '';
+  }
+  function showSending(on, total) {
+    const ov = $('#odk-sending');
+    if (!ov) return;
+    clearTimeout(sendingSlowTimer);
+    const warn = $('#odk-sending-warn');
+    if (warn) warn.classList.remove('show');
+    if (on) {
+      setSendingProgress(0, total || 1);
+      ov.classList.add('show');
+      document.body.style.overflow = 'hidden';
+      window.addEventListener('beforeunload', warnLeave);
+      sendingSlowTimer = setTimeout(() => { if (warn) warn.classList.add('show'); }, 8000);
+    } else {
+      ov.classList.remove('show');
+      document.body.style.overflow = '';
+      window.removeEventListener('beforeunload', warnLeave);
+    }
+  }
+
+  function setSubmitting(isSubmitting, total) {
     const btn = $('#btn-confirm-submit');
+    showSending(isSubmitting, total);
     if (!btn) return;
     if (isSubmitting) {
       if (!btn.dataset.label) btn.dataset.label = btn.textContent;
@@ -855,6 +905,7 @@ window.__odkAuto=auto})();</script>
   async function submitAllContributions(contributions) {
     const failed = new Set();
     let lastError = '';
+    let doneCount = 0;
 
     const sendOne = async (item) => {
       try {
@@ -863,6 +914,8 @@ window.__odkAuto=auto})();</script>
           state.contributor.id = result.contributorId;
           saveAccountDraft();
         }
+        doneCount++;
+        setSendingProgress(doneCount, contributions.length);
         return true;
       } catch (err) {
         console.error('[おでかけナビ] 送信に失敗しました', err);
@@ -894,7 +947,7 @@ window.__odkAuto=auto})();</script>
     const contributions = buildContributions();
     saveAccountDraft();
 
-    setSubmitting(true);
+    setSubmitting(true, contributions.length);
     try {
       await submitAllContributions(contributions);
     } finally {
