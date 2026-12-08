@@ -52,7 +52,16 @@ const ODEKAKE = (() => {
   /* ---------------- 汎用 ---------------- */
 
   function uid(prefix) {
-    return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    // 推測されにくいよう、乱数は暗号用の乱数（crypto）から作る（使えない環境では従来の方式に戻す）
+    let rand = '';
+    try {
+      const buf = new Uint8Array(10);
+      crypto.getRandomValues(buf);
+      rand = Array.from(buf, (b) => (b % 36).toString(36)).join('');
+    } catch (e) {
+      rand = Math.random().toString(36).slice(2, 7);
+    }
+    return prefix + '_' + Date.now().toString(36) + rand;
   }
 
   function todayISO() {
@@ -304,13 +313,16 @@ const ODEKAKE = (() => {
   // ※ Content-Type を text/plain にしているのは、CORSのプリフライトを避けるため（GASの仕様）
   async function submitToServer(payload) {
     if (!SUBMIT_API_URL) throw new Error('送信先が設定されていません');
+    // 異常に大きいデータは送らない（誤操作や不正な書き換えの対策）
+    const bodyText = JSON.stringify(payload);
+    if (bodyText.length > 50000) throw new Error('入力内容が大きすぎます。内容を短くしてお試しください');
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 20000);
     try {
       const res = await fetch(SUBMIT_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload),
+        body: bodyText,
         signal: ctrl.signal
       });
       if (!res.ok) throw new Error('通信エラー（' + res.status + '）');
